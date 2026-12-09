@@ -13,7 +13,7 @@
     {
       "id": "signal",
       "name": "Traitement du Signal",
-      "coef": 3.0,
+      "coef": 2.0,
       "mode": "td_exam"
     },
     {
