@@ -79,7 +79,7 @@
     {
       "id": "tp_python",
       "name": "TP Python",
-      "coef": 2.0,
+      "coef": 1.0,
       "mode": "tp_only"
     }
   ]
