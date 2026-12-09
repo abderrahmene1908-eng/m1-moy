@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حاسبة المعدل الفصلي - M1 ELN Instrumentation</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #f4f6f9);
+      --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #1a1d21);
+      --hint: var(--tg-theme-hint-color, #6c757d);
+      --btn: var(--tg-theme-button-color, #2481cc);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --border: rgba(128, 128, 128, 0.18);
+      --success: #16a34a;
+      --success-bg: rgba(22, 163, 74, 0.12);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 28px 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    /* بطاقة النتيجة العلوية الثابتة */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-box h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .title-box p {
+      margin: 2px 0 0 0;
+      font-size: 11.5px;
+      color: var(--hint);
+    }
+
+    .avg-pill {
+      text-align: center;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(36, 129, 204, 0.12);
+      min-width: 108px;
+      transition: background 0.2s ease;
+    }
+
+    .avg-pill.pass {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .avg-pill.fail {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .avg-label {
+      display: block;
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+
+    .avg-value {
+      font-size: 20px;
+      font-weight: 800;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--hint);
+    }
+
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .formula-note {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--hint);
+      margin-bottom: 12px;
+    }
+
+    /* بطاقة كل مادة */
+    .mod-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s ease;
+    }
+
+    .mod-card.done-pass {
+      border-color: rgba(22, 163, 74, 0.45);
+    }
+
+    .mod-card.done-fail {
+      border-color: rgba(217, 119, 6, 0.45);
+    }
+
+    .mod-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .mod-name {
+      font-weight: 700;
+      font-size: 14.5px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .mod-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .badge.tp {
+      background: rgba(36, 129, 204, 0.14);
+      color: var(--btn);
+    }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-group label {
+      font-size: 11.5px;
+      color: var(--hint);
+      font-weight: 600;
+    }
+
+    .grade-input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      direction: ltr;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .grade-input:focus {
+      border-color: var(--btn);
+    }
+
+    .grade-input.invalid {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .mod-result {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: var(--bg);
+      border-radius: 9px;
+      padding: 7px 8px;
+      min-height: 56px;
+      text-align: center;
+    }
+
+    .mod-result-lbl {
+      font-size: 10.5px;
+      color: var(--hint);
+    }
+
+    .mod-result-val {
+      font-size: 15px;
+      font-weight: 800;
+      direction: ltr;
+      margin-top: 2px;
+    }
+
+    .mod-result-val.pass { color: var(--success); }
+    .mod-result-val.fail { color: var(--warn); }
+
+    /* أزرار التحكم السفلية */
+    .actions-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--btn);
+      color: var(--btn-text);
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+
+    .disabled-screen {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--card-bg);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-top: 20px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="sticky-header">
+    <div class="header-top">
+      <div class="title-box">
+        <h1>🧮 حاسبة المعدل الفصلي</h1>
+        <p>M1 ELN Instrumentation</p>
+      </div>
+      <div class="avg-pill" id="avgPill">
+        <span class="avg-label" id="avgStatusLabel">المعدل الفصلي</span>
+        <span class="avg-value" id="semAvgDisplay">-- / 20</span>
+      </div>
+    </div>
+    <div class="meta-bar">
+      <span id="completedCountText">المواد المحسوبة: 0 / 0</span>
+      <span id="pointsSumText">المجموع: 0 / 0</span>
+    </div>
+  </div>
+
+  <div class="container" id="mainContainer">
+    <div class="formula-note" id="formulaNote">
+      جاري تحميل معاملات المقاييس...
+    </div>
+
+    <div id="modulesList"></div>
+
+    <div class="actions-bar" id="actionsBar" style="display:none;">
+      <button class="btn btn-primary" id="copyBtn" onclick="copySummary()">📋 نسخ النتيجة</button>
+      <button class="btn btn-danger" id="clearBtn" onclick="handleClearClick()">🗑️ مسح النقاط</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const STORAGE_KEY = "m1_eln_grades_v1";
+    const isPreview = new URLSearchParams(window.location.search).get("preview") === "1";
+
+    const DEFAULT_CONFIG = {
+      enabled: true,
+      cc_weight: 0.40,
+      modules: [
+        { id: "instrumentation", name: "ELN Instrumentation", coef: 3, mode: "td_exam" },
+        { id: "signal", name: "Traitement du Signal", coef: 3, mode: "td_exam" },
+        { id: "metrologie", name: "Métrologie", coef: 2, mode: "td_exam" },
+        { id: "capteurs", name: "Capteurs", coef: 2, mode: "td_exam" },
+        { id: "tp_instru", name: "TP Instrumentation / Capteurs", coef: 2, mode: "tp_only" },
+        { id: "tp_signal", name: "TP Signal / Métrologie", coef: 2, mode: "tp_only" },
+        { id: "python", name: "TP Python", coef: 2, mode: "tp_only" },
+        { id: "actionneurs", name: "Actionneurs", coef: 2, mode: "td_exam" },
+        { id: "energetique", name: "Système Énergétique", coef: 1, mode: "exam_only" },
+        { id: "ethique", name: "Éthique et Normes", coef: 1, mode: "exam_only" }
+      ]
+    };
+
+    let config = DEFAULT_CONFIG;
+    let savedGrades = loadSavedGrades();
+    let clearConfirmTimer = null;
+    let clearArmed = false;
+
+    function loadSavedGrades() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function persistGrades() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedGrades));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function parseGrade(valStr) {
+      if (valStr === undefined || valStr === null) return null;
+      const cleaned = String(valStr).trim().replace(",", ".");
+      if (cleaned === "") return null;
+      const num = Number(cleaned);
+      if (Number.isNaN(num) || num < 0 || num > 20) return NaN;
+      return num;
+    }
+
+    async function initApp() {
+      try {
+        const resp = await fetch("./grades_config.json?t=" + Date.now(), { cache: "no-store" });
+        if (resp.ok) {
+          const remote = await resp.json();
+          if (remote && Array.isArray(remote.modules) && remote.modules.length > 0) {
+            config = {
+              enabled: remote.enabled !== undefined ? Boolean(remote.enabled) : true,
+              cc_weight: typeof remote.cc_weight === "number" ? remote.cc_weight : 0.40,
+              modules: remote.modules
+            };
+          }
+        }
+      } catch (e) {
+        // استخدام الإعدادات الافتراضية في حال عدم توفر الملف بعد
+      }
+
+      if (!config.enabled && !isPreview) {
+        document.getElementById("mainContainer").innerHTML = `
+          <div class="disabled-screen">
+            <div style="font-size:38px; margin-bottom:10px;">⏳</div>
+            <h3 style="margin:0 0 8px 0;">حاسبة المعدل قيد الضبط حالياً</h3>
+            <p style="margin:0; color:var(--hint); font-size:13.5px;">
+              سيتم فتح الحاسبة فور تأكيد المعاملات الرسمية من طرف المشرف.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const ccW = Number(config.cc_weight || 0.4);
+      const exW = Math.round((1 - ccW) * 100) / 100;
+      document.getElementById("formulaNote").innerHTML =
+        `• <b>المواد النظرية:</b> (TD × ${ccW} + Exam × ${exW}) × المعامل<br>` +
+        `• <b>حصص الـ TP:</b> تُحسب كمواد مستقلة × معاملها (تُحفظ نقاطك في هاتفك تلقائياً)`;
+
+      renderModules();
+      recalculateAll();
+      document.getElementById("actionsBar").style.display = "grid";
+    }
+
+    function renderModules() {
+      const listEl = document.getElementById("modulesList");
+      listEl.innerHTML = "";
+
+      config.modules.forEach((mod) => {
+        const entry = savedGrades[mod.id] || {};
+        const mode = mod.mode || "td_exam";
+        const isTp = mode === "tp_only";
+
+        let inputsHtml = "";
+        if (mode === "td_exam") {
+          inputsHtml = `
+            <div class="input-group">
+              <label>نقطة TD</label>
+              <input class="grade-input" type="text" inputmode="decimal" placeholder="0 - 20"
+                data-mod="${mod.id}" data-field="td" value="${entry.td ?? ""}" oninput="onInputGrade(this)" />
+            </div>
+            <div class="input-group">
+              <label>نقطة Exam</label>
+              <input class="grade-input" type="text" inputmode="decimal" placeholder="0 - 20"
+                data-mod="${mod.id}" data-field="exam" value="${entry.exam ?? ""}" oninput="onInputGrade(this)" />
+            </div>
+          `;
+        } else if (mode === "tp_only") {
+          inputsHtml = `
+            <div class="input-group">
+              <label>نقطة الـ TP</label>
+              <input class="grade-input" type="text" inputmode="decimal" placeholder="0 - 20"
+                data-mod="${mod.id}" data-field="tp" value="${entry.tp ?? ""}" oninput="onInputGrade(this)" />
+            </div>
+          `;
+        } else {
+          inputsHtml = `
+            <div class="input-group">
+              <label>نقطة Exam</label>
+              <input class="grade-input" type="text" inputmode="decimal" placeholder="0 - 20"
+                data-mod="${mod.id}" data-field="exam" value="${entry.exam ?? ""}" oninput="onInputGrade(this)" />
+            </div>
+          `;
+        }
+
+        const card = document.createElement("div");
+        card.className = "mod-card";
+        card.id = `card_${mod.id}`;
+        card.innerHTML = `
+          <div class="mod-header">
+            <div class="mod-name">${isTp ? "🔬" : "📘"} ${mod.name}</div>
+            <div class="mod-badges">
+              ${isTp ? '<span class="badge tp">TP مستقل</span>' : ""}
+              <span class="badge">معامل ${mod.coef}</span>
+            </div>
+          </div>
+          <div class="inputs-row">
+            ${inputsHtml}
+            <div class="mod-result">
+              <span class="mod-result-lbl">${isTp ? "نقطة الـ TP" : "معدل المادة"}</span>
+              <span class="mod-result-val" id="res_${mod.id}">--</span>
+            </div>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function onInputGrade(inputEl) {
+      const modId = inputEl.dataset.mod;
+      const field = inputEl.dataset.field;
+      const rawVal = inputEl.value;
+      const parsed = parseGrade(rawVal);
+
+      if (Number.isNaN(parsed)) {
+        inputEl.classList.add("invalid");
+      } else {
+        inputEl.classList.remove("invalid");
+      }
+
+      if (!savedGrades[modId]) savedGrades[modId] = {};
+      savedGrades[modId][field] = rawVal;
+      persistGrades();
+      recalculateAll();
+    }
+
+    function recalculateAll() {
+      const ccW = Number(config.cc_weight || 0.4);
+      const exW = 1 - ccW;
+
+      let completedCount = 0;
+      const totalModules = config.modules.length;
+      let totalWeightedPoints = 0;
+      let completedCoefSum = 0;
+      let totalAllCoefs = 0;
+
+      config.modules.forEach((mod) => {
+        const coef = Number(mod.coef || 1);
+        totalAllCoefs += coef;
+
+        const mode = mod.mode || "td_exam";
+        const entry = savedGrades[mod.id] || {};
+        const cardEl = document.getElementById(`card_${mod.id}`);
+        const resEl = document.getElementById(`res_${mod.id}`);
+
+        let avg = null;
+        if (mode === "td_exam") {
+          const td = parseGrade(entry.td);
+          const ex = parseGrade(entry.exam);
+          if (td !== null && !Number.isNaN(td) && ex !== null && !Number.isNaN(ex)) {
+            avg = td * ccW + ex * exW;
+          }
+        } else if (mode === "tp_only") {
+          const tp = parseGrade(entry.tp);
+          if (tp !== null && !Number.isNaN(tp)) {
+            avg = tp;
+          }
+        } else {
+          const ex = parseGrade(entry.exam);
+          if (ex !== null && !Number.isNaN(ex)) {
+            avg = ex;
+          }
+        }
+
+        cardEl.classList.remove("done-pass", "done-fail");
+        resEl.classList.remove("pass", "fail");
+
+        if (avg !== null) {
+          completedCount++;
+          totalWeightedPoints += avg * coef;
+          completedCoefSum += coef;
+          resEl.textContent = avg.toFixed(2);
+          if (avg >= 10) {
+            resEl.classList.add("pass");
+            cardEl.classList.add("done-pass");
+          } else {
+            resEl.classList.add("fail");
+            cardEl.classList.add("done-fail");
+          }
+        } else {
+          resEl.textContent = "--";
+        }
+      });
+
+      const pillEl = document.getElementById("avgPill");
+      const statusLbl = document.getElementById("avgStatusLabel");
+      const avgDisp = document.getElementById("semAvgDisplay");
+
+      pillEl.classList.remove("pass", "fail");
+
+      if (completedCount === 0 || completedCoefSum === 0) {
+        statusLbl.textContent = "المعدل الفصلي";
+        avgDisp.textContent = "-- / 20";
+      } else {
+        const semAvg = totalWeightedPoints / completedCoefSum;
+        avgDisp.textContent = `${semAvg.toFixed(2)} / 20`;
+        statusLbl.textContent = completedCount < totalModules ? "معدل مؤقت" : "المعدل الفصلي";
+        pillEl.classList.add(semAvg >= 10 ? "pass" : "fail");
+      }
+
+      document.getElementById("completedCountText").textContent =
+        `المواد المحسوبة: ${completedCount} / ${totalModules}`;
+      document.getElementById("pointsSumText").textContent =
+        `المجموع: ${totalWeightedPoints.toFixed(2)} / ${(completedCoefSum * 20).toFixed(0)}`;
+    }
+
+    function handleClearClick() {
+      const btn = document.getElementById("clearBtn");
+      if (!clearArmed) {
+        clearArmed = true;
+        btn.textContent = "⚠️ اضغط للتأكيد";
+        clearConfirmTimer = setTimeout(() => {
+          clearArmed = false;
+          btn.textContent = "🗑️ مسح النقاط";
+        }, 3000);
+        return;
+      }
+
+      clearTimeout(clearConfirmTimer);
+      clearArmed = false;
+      btn.textContent = "🗑️ مسح النقاط";
+      savedGrades = {};
+      persistGrades();
+      renderModules();
+      recalculateAll();
+      showToast("تم مسح جميع النقاط");
+    }
+
+    function copySummary() {
+      const ccW = Number(config.cc_weight || 0.4);
+      const exW = 1 - ccW;
+      let lines = ["📊 كشف نقاط S1 - M1 ELN Instrumentation:"];
+      let pts = 0, coefs = 0;
+
+      config.modules.forEach((mod) => {
+        const coef = Number(mod.coef || 1);
+        const mode = mod.mode || "td_exam";
+        const entry = savedGrades[mod.id] || {};
+        let avg = null;
+
+        if (mode === "td_exam") {
+          const td = parseGrade(entry.td), ex = parseGrade(entry.exam);
+          if (td !== null && !Number.isNaN(td) && ex !== null && !Number.isNaN(ex)) avg = td * ccW + ex * exW;
+        } else if (mode === "tp_only") {
+          const tp = parseGrade(entry.tp);
+          if (tp !== null && !Number.isNaN(tp)) avg = tp;
+        } else {
+          const ex = parseGrade(entry.exam);
+          if (ex !== null && !Number.isNaN(ex)) avg = ex;
+        }
+
+        if (avg !== null) {
+          pts += avg * coef;
+          coefs += coef;
+          lines.push(`• ${mod.name} (×${coef}): ${avg.toFixed(2)} / 20`);
+        }
+      });
+
+      if (coefs === 0) {
+        showToast("أدخل نقطة واحدة على الأقل أولاً");
+        return;
+      }
+
+      lines.push(`\n🎓 المعدل: ${(pts / coefs).toFixed(2)} / 20`);
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
+        showToast("تم نسخ ملخص النقاط!");
+      }).catch(() => {
+        showToast("تعذّر النسخ تلقائياً");
+      });
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
