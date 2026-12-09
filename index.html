@@ -35,7 +35,6 @@
       line-height: 1.45;
     }
 
-    /* بطاقة النتيجة العلوية الثابتة */
     .sticky-header {
       position: sticky;
       top: 0;
@@ -125,7 +124,6 @@
       margin-bottom: 12px;
     }
 
-    /* بطاقة كل مادة */
     .mod-card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -249,7 +247,6 @@
     .mod-result-val.pass { color: var(--success); }
     .mod-result-val.fail { color: var(--warn); }
 
-    /* أزرار التحكم السفلية */
     .actions-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -362,12 +359,15 @@
         { id: "signal", name: "Traitement du Signal", coef: 3, mode: "td_exam" },
         { id: "metrologie", name: "Métrologie", coef: 2, mode: "td_exam" },
         { id: "capteurs", name: "Capteurs", coef: 2, mode: "td_exam" },
-        { id: "tp_instru", name: "TP Instrumentation / Capteurs", coef: 2, mode: "tp_only" },
-        { id: "tp_signal", name: "TP Signal / Métrologie", coef: 2, mode: "tp_only" },
-        { id: "python", name: "TP Python", coef: 2, mode: "tp_only" },
-        { id: "actionneurs", name: "Actionneurs", coef: 2, mode: "td_exam" },
+        { id: "actionneurs", name: "Actionneurs", coef: 2, mode: "exam_only" },
         { id: "energetique", name: "Système Énergétique", coef: 1, mode: "exam_only" },
-        { id: "ethique", name: "Éthique et Normes", coef: 1, mode: "exam_only" }
+        { id: "ethique", name: "Éthique et Normes", coef: 1, mode: "exam_only" },
+        { id: "tp_instru", name: "TP Instrumentation", coef: 1, mode: "tp_only" },
+        { id: "tp_capteurs", name: "TP Capteurs", coef: 1, mode: "tp_only" },
+        { id: "tp_signal", name: "TP Signal", coef: 1, mode: "tp_only" },
+        { id: "tp_metro", name: "TP Métrologie", coef: 1, mode: "tp_only" },
+        { id: "tp_actionneurs", name: "TP Actionneurs", coef: 1, mode: "tp_only" },
+        { id: "tp_python", name: "TP Python", coef: 2, mode: "tp_only" }
       ]
     };
 
@@ -420,9 +420,7 @@
             };
           }
         }
-      } catch (e) {
-        // استخدام الإعدادات الافتراضية في حال عدم توفر الملف بعد
-      }
+      } catch (e) {}
 
       if (!config.enabled && !isPreview) {
         document.getElementById("mainContainer").innerHTML = `
@@ -538,12 +536,9 @@
       const totalModules = config.modules.length;
       let totalWeightedPoints = 0;
       let completedCoefSum = 0;
-      let totalAllCoefs = 0;
 
       config.modules.forEach((mod) => {
         const coef = Number(mod.coef || 1);
-        totalAllCoefs += coef;
-
         const mode = mod.mode || "td_exam";
         const entry = savedGrades[mod.id] || {};
         const cardEl = document.getElementById(`card_${mod.id}`);
