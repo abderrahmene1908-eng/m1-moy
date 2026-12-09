@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "enabled": true,
+  "cc_weight": 0.4,
+  "webapp_url": "https://abderrahmene1908-eng.github.io/m1-moy/",
+  "modules": [
+    {
+      "id": "instrumentation",
+      "name": "ELN Instrumentation",
+      "coef": 3.0,
+      "mode": "td_exam"
+    },
+    {
+      "id": "signal",
+      "name": "Traitement du Signal",
+      "coef": 3.0,
+      "mode": "td_exam"
+    },
+    {
+      "id": "metrologie",
+      "name": "Métrologie",
+      "coef": 2.0,
+      "mode": "td_exam"
+    },
+    {
+      "id": "capteurs",
+      "name": "Capteurs",
+      "coef": 2.0,
+      "mode": "td_exam"
+    },
+    {
+      "id": "actionneurs",
+      "name": "Actionneurs",
+      "coef": 2.0,
+      "mode": "exam_only"
+    },
+    {
+      "id": "energetique",
+      "name": "Système Énergétique",
+      "coef": 1.0,
+      "mode": "exam_only"
+    },
+    {
+      "id": "ethique",
+      "name": "Éthique et Normes",
+      "coef": 1.0,
+      "mode": "exam_only"
+    },
+    {
+      "id": "tp_instru",
+      "name": "TP Instrumentation",
+      "coef": 1.0,
+      "mode": "tp_only"
+    },
+    {
+      "id": "tp_capteurs",
+      "name": "TP Capteurs",
+      "coef": 1.0,
+      "mode": "tp_only"
+    },
+    {
+      "id": "tp_signal",
+      "name": "TP Signal",
+      "coef": 1.0,
+      "mode": "tp_only"
+    },
+    {
+      "id": "tp_metro",
+      "name": "TP Métrologie",
+      "coef": 1.0,
+      "mode": "tp_only"
+    },
+    {
+      "id": "tp_actionneurs",
+      "name": "TP Actionneurs",
+      "coef": 1.0,
+      "mode": "tp_only"
+    },
+    {
+      "id": "tp_python",
+      "name": "TP Python",
+      "coef": 2.0,
+      "mode": "tp_only"
+    }
+  ]
+}
