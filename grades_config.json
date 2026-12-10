@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "enabled": true,
-  "cc_weight": 0.5,
+  "cc_weight": 0.4,
   "webapp_url": "https://abderrahmene1908-eng.github.io/m1-moy/",
   "modules": [
     {
